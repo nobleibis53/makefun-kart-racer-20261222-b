@@ -30,8 +30,8 @@ export function stageShot(name, seed) {
 
   if (name === 'play') {
     // Mid-race cover: sweep the race and pick the busiest frame — the one where the pack,
-    // mystery boxes and boost pads crowd closest around the player.
-    const sweep = Math.round(55 / STEP_S);
+    // mystery boxes and boost pads crowd closest around the player, ideally holding an item.
+    const sweep = Math.round(70 / STEP_S);
     let bestScore = -Infinity, bestStep = 0, bestItem = null;
     for (let i = 0; i < sweep; i++) {
       world.step(aiControls(world.player, world.track, true));
@@ -41,7 +41,7 @@ export function stageShot(name, seed) {
         if (k !== world.player && Math.hypot(k.x - world.player.x, k.y - world.player.y) < 430) near++;
       }
       const boxNear = world.items.boxes.some((b) => b.taken <= 0 && Math.hypot(b.x - world.player.x, b.y - world.player.y) < 430) ? 1.5 : 0;
-      const score = near * 2 + boxNear + (world.player.lap === 2 ? 1 : 0);
+      const score = near * 2 + boxNear + (world.player.lap === 2 ? 1 : 0) + (world.player.item ? 2 : 0);
       if (score > bestScore) { bestScore = score; bestStep = i; bestItem = world.player.item; }
     }
     // Replay deterministically to the chosen frame.
@@ -54,8 +54,10 @@ export function stageShot(name, seed) {
   }
 
   if (name === 'drift') {
-    // A committed slide through the sharpest hairpin: stage the kart on the racing line at the
-    // corner entrance, then hold a measured drift through the turn until the sparks go gold.
+    // A committed slide through the sharpest hairpin: race the field for thirty honest seconds
+    // first, then put the player on the racing line at the corner entrance already mid-slide,
+    // and hold a measured drift through the turn until the sparks burn gold.
+    simulate(world, 30);
     const track = world.track;
     let hairpin = 0, sharpest = 0;
     for (let i = 0; i < track.n; i++) {
@@ -63,7 +65,7 @@ export function stageShot(name, seed) {
       const turn = Math.abs(t1[0] * t2[1] - t1[1] * t2[0]);
       if (turn > sharpest) { sharpest = turn; hairpin = i; }
     }
-    const entry = (hairpin - 18 + track.n) % track.n;
+    const entry = (hairpin - 22 + track.n) % track.n;
     const line = track.racingLine;
     const player = world.player;
     player.x = line[entry][0];
@@ -77,15 +79,18 @@ export function stageShot(name, seed) {
     world.camera.y = player.y;
     const t1 = track.tangent[hairpin], t2 = track.tangent[(hairpin + 8) % track.n];
     const turnDir = Math.sign((t1[0] * t2[1] - t1[1] * t2[0]) || 1);
-    const steps = Math.round(1.5 / STEP_S);
+    // The slide is already committed when the shutter finds it: tail out, charge nearly banked.
+    player.drifting = true;
+    player.driftDirection = turnDir;
+    player.driftCharge = KART.driftCharge * 0.98;
+    const steps = Math.round(1.1 / STEP_S);
     for (let i = 0; i < steps; i++) {
       // Never stage a slide that leaves the tarmac proper (curbs are fine, sand is not).
       const ci = track.nearestIndex(player.x, player.y, player.hint);
       const c = track.center[ci];
       if (Math.hypot(player.x - c[0], player.y - c[1]) > ROAD_HALF + 12) break;
-      // A hard tug breaks the tail loose, then a feathered counter-steer holds the slide on the line.
-      const steer = i < 12 ? turnDir * 0.5 : -turnDir * 0.12;
-      world.step({ steer, throttle: 1, drift: true });
+      // A feathered counter-steer holds the slide through the corner, sparks going gold.
+      world.step({ steer: -turnDir * 0.1, throttle: 1, drift: true });
     }
     return { world, overlay: null };
   }

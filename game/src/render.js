@@ -4,8 +4,8 @@ import { PALETTE, LAPS, KART, ITEMS } from './config.js';
 import { PHASE } from './world.js';
 import { ROAD_HALF } from './track.js';
 
-const VIEW = { w: 1280, h: 480 }; // canvas logical size; screenshots take exactly this
-const ZOOM = 1.7;                 // camera scale: close enough to read the karts
+const VIEW = { w: 1280, h: 720 }; // canvas logical size; screenshots take exactly this
+const ZOOM = 1.5;                 // camera scale: close enough to read the karts, wide enough to see the race
 const TRACK_SCALE = 1;            // prerender at world scale, blit a window
 
 export function createRenderer(canvas, world) {
@@ -157,11 +157,11 @@ export function createRenderer(canvas, world) {
       g.rotate(kart.heading);
       g.fillStyle = hot ? '#ffd24a' : '#6ec6ff';
       g.shadowColor = hot ? '#ffb340' : '#6ec6ff';
-      g.shadowBlur = 8;
-      for (let k = 0; k < 5; k++) {
-        const sx = -KART.length / 2 - 3 - ((k * 37 + Math.floor(kart.driftCharge * 20)) % 7);
+      g.shadowBlur = 14;
+      for (let k = 0; k < 6; k++) {
+        const sx = -KART.length / 2 - 4 - ((k * 37 + Math.floor(kart.driftCharge * 20)) % 9);
         const sy = (k % 2 === 0 ? -1 : 1) * (KART.width / 2 - 1) + ((k * 17) % 5) - 2;
-        g.beginPath(); g.arc(sx, sy, 3.2, 0, Math.PI * 2); g.fill();
+        g.beginPath(); g.arc(sx, sy, 4.5, 0, Math.PI * 2); g.fill();
       }
       g.shadowBlur = 0;
       g.restore();
