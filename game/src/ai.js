@@ -36,4 +36,6 @@ export function aiThink(kart, world) {
   const player = world.player;
   const gap = (player.lap - kart.lap) + (player.lapProgress - kart.lapProgress);
   if (gap > 0.25 && kart.boostSeconds <= 0 && kart.spinSeconds <= 0 && world.rng() < 0.005) kart.takeBoost(0.6);
+  // Final-lap fury: everyone near the podium pushes once more, if they can find the legs.
+  if (player.lap === 3 && kart.lap >= 2 && kart.boostSeconds <= 0 && world.rng() < 0.004) kart.takeBoost(0.5);
 }

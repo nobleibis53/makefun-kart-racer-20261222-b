@@ -1,6 +1,8 @@
 // Kart physics: arcade steering with drift, surfaces, boosts, spinouts and kart-on-kart shoves.
 import { KART, LAPS, STEP } from './config.js';
 
+const BOOST_PAD_SECONDS = 0.9;
+
 export class Kart {
   constructor(spec, slot, track) {
     this.name = spec.name;
@@ -148,8 +150,6 @@ export class Kart {
 
   takeBoost(seconds) { this.boostSeconds = Math.max(this.boostSeconds, seconds); }
 }
-
-const BOOST_PAD_SECONDS = 0.9;
 
 /** Resolve kart-kart contact: push apart, heavier spin if one was boosted. */
 export function resolveKartContacts(karts) {

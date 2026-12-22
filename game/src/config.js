@@ -5,14 +5,14 @@ export const KART_COUNT = 6;
 
 export const KART = {
   length: 26, width: 16,
-  accel: 300, brake: 520,
+  accel: 310, brake: 520,
   maxSpeed: 330,             // px/s on tarmac
   offroadFactor: 0.42,       // speed multiplier in the sand
   boostFactor: 1.55,
-  steerRate: 3.4,            // rad/s at full lock
+  steerRate: 3.5,            // rad/s at full lock
   gripDrag: 0.985,           // per-step velocity retention
   driftGrip: 0.965,          // looser while drifting, so the tail steps out
-  driftCharge: 0.85,         // seconds of drift before a mini-turbo
+  driftCharge: 0.8,          // seconds of drift before a mini-turbo (was 0.85 — banks a touch easier)
   spinSeconds: 1.1,          // a cyclone hit spins you exactly once, for this long
   respawnSeconds: 1.6,
 };
@@ -39,7 +39,7 @@ export const PALETTE = {
   shadow: 'rgba(40, 30, 15, 0.35)',
 };
 
-// The field, in grid order. The player is Piston, starting from pole? No — mid grid, for a race worth watching.
+// The field, in grid order. Piston starts mid grid — a race worth watching, not a procession.
 export const KART_ROSTER = [
   { name: 'Coyote',  color: '#e05a3a', accent: '#ffd9c9', skill: 0.92 },
   { name: 'Mirage',  color: '#3aa0e0', accent: '#cfe9ff', skill: 0.90 },

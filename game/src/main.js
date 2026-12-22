@@ -23,24 +23,23 @@ if (params.get('shot')) {
   const STEP_MS = 1000 / 60;
   let last = performance.now();
   let accumulator = 0;
-  let rendered = false;
 
   function frame(now) {
     accumulator += now - last;
     last = now;
+    // Clamp the accumulator so a background tab never fast-forwards the race on return.
+    if (accumulator > 250) accumulator = 250;
     while (accumulator >= STEP_MS) {
       const controls = input.read();
       if (controls.restart || (world.phase === PHASE.FINISHED && controls.throttle)) {
         // Rebuild the race in place, same seed, fresh legs.
         Object.assign(world, new World(seed));
-        rendered = false;
         break;
       }
       world.step(controls);
       accumulator -= STEP_MS;
     }
     renderer.draw(null);
-    rendered = true;
     requestAnimationFrame(frame);
   }
   requestAnimationFrame(frame);

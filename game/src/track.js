@@ -94,8 +94,6 @@ export class Track {
     // Pull each centerline point toward the inside of its local turn.
     const line = [];
     for (let i = 0; i < this.n; i++) {
-      const ahead = this.center[(i + 6) % this.n], behind = this.center[(i - 6 + this.n) % this.n];
-      const cross = (ahead[0] - behind[0]) * 0 + 0; // curvature sign via tangent turn
       const t1 = this.tangent[i], t2 = this.tangent[(i + 4) % this.n];
       const turn = t1[0] * t2[1] - t1[1] * t2[0];
       const pull = Math.sign(turn || 1) * Math.min(1, Math.abs(turn) * 9) * (ROAD_HALF * 0.55);
@@ -253,7 +251,7 @@ export class Track {
   paintFurniture(g) {
     // Start/finish: a wide checker band across the road at sample 0, plus the start banner.
     const i0 = this.startIndex;
-    const c = this.center[i0], t = this.tangent[i0], n = this.normal[i0];
+    const c = this.center[i0], t = this.tangent[i0];
     g.save();
     g.translate(c[0], c[1]);
     g.rotate(Math.atan2(t[1], t[0]));
@@ -275,7 +273,7 @@ export class Track {
     for (const pad of this.pads) {
       const pi = pad.index % this.n;
       const p = pad.shortcut ? this.shortcut[this.shortcut.length - 1] : this.center[pi];
-      const pt = pad.shortcut ? this.tangent[pi] : this.tangent[pi];
+      const pt = this.tangent[pi];
       g.save();
       g.translate(p[0], p[1]);
       g.rotate(Math.atan2(pt[1], pt[0]));

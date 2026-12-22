@@ -70,7 +70,7 @@ export function stageShot(name, seed) {
     player.y = line[entry][1];
     player.hint = entry;
     player.progress = entry;
-    player.heading = Math.atan2(track.tangent[entry][1], track.tangent[entry][0]) + 0.12 * Math.sign(sharpest ? 1 : 1);
+    player.heading = Math.atan2(track.tangent[entry][1], track.tangent[entry][0]) + 0.12;
     player.speed = KART.maxSpeed * 0.9;
     player.item = ITEMS.TAILWIND;
     world.camera.x = player.x;
@@ -83,8 +83,8 @@ export function stageShot(name, seed) {
       const ci = track.nearestIndex(player.x, player.y, player.hint);
       const c = track.center[ci];
       if (Math.hypot(player.x - c[0], player.y - c[1]) > ROAD_HALF + 12) break;
-      // A hard tug breaks the tail loose, then a feathered steer holds the slide on the line.
-      const steer = i < 12 ? turnDir * 0.5 : -turnDir * 0.12; // counter-steer holds the slide on the line
+      // A hard tug breaks the tail loose, then a feathered counter-steer holds the slide on the line.
+      const steer = i < 12 ? turnDir * 0.5 : -turnDir * 0.12;
       world.step({ steer, throttle: 1, drift: true });
     }
     return { world, overlay: null };

@@ -12,6 +12,7 @@ export function createInput() {
     if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) e.preventDefault();
   });
   addEventListener('keyup', (e) => held.delete(e.code));
+  addEventListener('blur', () => held.clear()); // losing focus must not leave keys stuck down
 
   return {
     /** Read the current controls; consumes one-shot flags. */

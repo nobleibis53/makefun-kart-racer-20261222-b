@@ -1,7 +1,6 @@
 // The twister economy: mystery boxes on the track, the items they deal, and what each does.
 // Boxes respawn a few seconds after someone takes one, so the race never runs dry.
 import { ITEMS, KART, STEP, ITEM_PICKUP_SECONDS } from './config.js';
-import { Kart } from './kart.js';
 
 const BOX_RESPAWN_SECONDS = 6;
 const CYCLONE_RANGE = 520;
@@ -10,7 +9,7 @@ export class ItemSystem {
   constructor(track, rng) {
     this.track = track;
     this.rng = rng;
-    // Mystery boxes in tidy rows of three at two spots per lap, plus one on the shortcut
+    // Mystery boxes in tidy rows of three at three spots per lap, plus one on the shortcut
     // (a shortcut that pays boost is a shortcut worth finding).
     this.boxes = [];
     const rows = [0.16, 0.38, 0.70];
@@ -60,7 +59,7 @@ export class ItemSystem {
     if (what === ITEMS.TAILWIND) kart.takeBoost(1.5);
     else if (what === ITEMS.DUSTSHIELD) kart.shielded = true;
     else if (what === ITEMS.CYCLONE) {
-      // Spin the nearest kart ahead within range; fall back to the nearest behind.
+      // Spin the nearest kart ahead within range; fall back to a very close kart behind.
       let victim = null, bestDist = Infinity;
       for (const other of field) {
         if (other === kart || other.finished) continue;
