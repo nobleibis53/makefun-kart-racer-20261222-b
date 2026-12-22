@@ -1,0 +1,7 @@
+{
+  "name": "dust-devil-derby",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Dust Devil Derby — an original desert kart racer for desktop browsers."
+}
