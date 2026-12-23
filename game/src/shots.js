@@ -86,6 +86,19 @@ export function stageShot(name, seed) {
     player.drifting = true;
     player.driftDirection = turnDir;
     player.driftCharge = KART.driftCharge * 0.98;
+    // Item combat in the same frame: a rival just ahead, spun out by a cyclone mid-slide.
+    const rival = world.karts.filter((k) => !k.isPlayer && !k.finished)
+      .sort((a, b) => Math.hypot(a.x - player.x, a.y - player.y) - Math.hypot(b.x - player.x, b.y - player.y))[0];
+    if (rival) {
+      const ri = (entry + 16) % track.n;
+      const rc = track.racingLine[ri];
+      rival.x = rc[0]; rival.y = rc[1];
+      rival.hint = ri; rival.progress = ri;
+      rival.heading = Math.atan2(track.tangent[ri][1], track.tangent[ri][0]);
+      rival.speed = KART.maxSpeed * 0.4;
+      rival.spinSeconds = 1.2;
+      rival.spinAngle = 0;
+    }
     const steps = Math.round(1.1 / STEP_S);
     for (let i = 0; i < steps; i++) {
       // Never stage a slide that leaves the tarmac proper (curbs are fine, sand is not).
@@ -94,13 +107,22 @@ export function stageShot(name, seed) {
       if (Math.hypot(player.x - c[0], player.y - c[1]) > ROAD_HALF + 12) break;
       // A feathered counter-steer holds the slide through the corner, sparks going gold.
       world.step({ steer: -turnDir * 0.1, throttle: 1, drift: true });
+      if (rival) rival.spinSeconds = Math.max(rival.spinSeconds, 0.9); // still whirling at the shutter
+    }
+    if (rival) {
+      // Keep the duel in frame: the spun rival sits just ahead on the player's line.
+      rival.x = player.x + Math.cos(player.heading) * 150;
+      rival.y = player.y + Math.sin(player.heading) * 150;
+      rival.spinSeconds = 1.0;
     }
     return { world, overlay: null };
   }
 
   // 'end': race the whole thing out to the finish board (bounded, so a stuck pilot cannot hang).
   // Scene staging: the rivals race their real AI, but for this one board shot the pilot is kept
-  // unspun (no incoming cyclones) and given fresh legs, so the story reads "crosses first".
+  // unspun (no incoming cyclones) and given fresh legs, so the story reads "crosses first" — and
+  // the finish is staged at night, headlights on the checker line, so the sheet keeps one dark frame.
+  world.night = true;
   const cap = Math.round(420 / STEP_S);
   for (let i = 0; i < cap && !world.player.finished; i++) {
     for (const k of world.karts) if (!k.isPlayer) k.item = null;

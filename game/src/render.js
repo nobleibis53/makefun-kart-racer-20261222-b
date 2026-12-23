@@ -45,6 +45,7 @@ export function createRenderer(canvas, world) {
     for (const kart of [...world.karts].sort((a, b) => b.place - a.place)) drawKart(kart);
     g.restore();
 
+    if (world.night) drawNight(camX, camY);
     drawHud();
     if (world.phase === PHASE.COUNTDOWN) drawCountdown();
     if (world.phase === PHASE.FINISHED) drawFinishBoard();
@@ -237,6 +238,37 @@ export function createRenderer(canvas, world) {
     g.arcTo(x, y + h, x, y, r);
     g.arcTo(x, y, x + w, y, r);
     g.closePath();
+  }
+
+  /** Night mode: dusk over the whole frame, then a warm flood of light around the player. */
+  function drawNight(camX, camY) {
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    g.fillStyle = 'rgba(10, 14, 38, 0.42)';
+    g.fillRect(0, 0, VIEW.w, VIEW.h);
+    const px = VIEW.w / 2 + (world.player.x - camX) * ZOOM;
+    const py = VIEW.h / 2 + (world.player.y - camY) * ZOOM;
+    const pool = g.createRadialGradient(px, py, 30, px, py, 360);
+    pool.addColorStop(0, 'rgba(255, 196, 100, 0.42)');
+    pool.addColorStop(0.5, 'rgba(255, 176, 80, 0.20)');
+    pool.addColorStop(1, 'rgba(255, 176, 80, 0)');
+    g.fillStyle = pool;
+    g.fillRect(0, 0, VIEW.w, VIEW.h);
+    // Every kart throws a soft headlight cone ahead; the night stage reads as headlights.
+    for (const kart of world.karts) {
+      if (kart === world.player) continue;
+      const kx = VIEW.w / 2 + (kart.x - camX) * ZOOM;
+      const ky = VIEW.h / 2 + (kart.y - camY) * ZOOM;
+      const lx = kx + Math.cos(kart.heading) * 55, ly = ky + Math.sin(kart.heading) * 55;
+      const cone = g.createRadialGradient(lx, ly, 4, lx, ly, 110);
+      cone.addColorStop(0, 'rgba(255, 236, 170, 0.42)');
+      cone.addColorStop(1, 'rgba(255, 236, 170, 0)');
+      g.fillStyle = cone;
+      g.beginPath();
+      g.arc(lx, ly, 110, 0, Math.PI * 2);
+      g.fill();
+      g.fillStyle = 'rgba(255, 236, 170, 0.5)';
+      g.beginPath(); g.arc(kx, ky, 14, 0, Math.PI * 2); g.fill();
+    }
   }
 
   function drawHud() {
