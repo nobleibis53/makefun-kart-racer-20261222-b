@@ -43,8 +43,11 @@ export function stageShot(name, seed) {
         if (k !== world.player && Math.hypot(k.x - world.player.x, k.y - world.player.y) < 430) near++;
       }
       const boxNear = world.items.boxes.some((b) => b.taken <= 0 && Math.hypot(b.x - world.player.x, b.y - world.player.y) < 430) ? 1.5 : 0;
-      const devilNear = world.devilPositions().some((d) => Math.hypot(d.x - world.player.x, d.y - world.player.y) < 320) ? 1.2 : 0;
-      const score = near * 2 + boxNear + devilNear + (world.player.lap === 2 ? 1 : 0) + (world.player.item ? 2 : 0);
+      const devils = world.devilPositions();
+      // Signature moment: a dust devil right in the frame, ideally mid-track.
+      const devilVeryNear = devils.some((d) => Math.hypot(d.x - world.player.x, d.y - world.player.y) < 420) ? 3 : 0;
+      const devilNear = devils.some((d) => Math.hypot(d.x - world.player.x, d.y - world.player.y) < 640) ? 1.2 : 0;
+      const score = near * 2 + boxNear + devilVeryNear + devilNear + (world.player.lap === 2 ? 1 : 0) + (world.player.item ? 2 : 0);
       if (score > bestScore) { bestScore = score; bestStep = i; bestItem = world.player.item; }
     }
     // Replay deterministically to the chosen frame.
