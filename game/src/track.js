@@ -185,6 +185,32 @@ export class Track {
       g.ellipse(x, y, 14 + rand() * 26, 10 + rand() * 18, rand() * Math.PI, 0, Math.PI * 2);
       g.fill();
     }
+    // Saguaro cacti, the desert's signature: trunk plus two arms, kept clear of the tarmac.
+    for (let i = 0; i < 46; i++) {
+      const x = rand() * this.worldWidth, y = rand() * this.worldHeight, h = 26 + rand() * 30;
+      if (this.onPath(x, y, this.center, ROAD_HALF + SHOULDER + 34) || this.onPath(x, y, this.shortcut, SHORTCUT_HALF + 30)) continue;
+      const dark = rand() < 0.5;
+      g.strokeStyle = dark ? '#3f632f' : '#4e7a3a';
+      g.lineWidth = 9; g.lineCap = 'round';
+      g.beginPath(); g.moveTo(x, y); g.lineTo(x, y - h); g.stroke();
+      g.lineWidth = 6;
+      g.beginPath(); g.moveTo(x, y - h * 0.55); g.lineTo(x - 11, y - h * 0.55); g.lineTo(x - 11, y - h * 0.85); g.stroke();
+      g.beginPath(); g.moveTo(x, y - h * 0.4); g.lineTo(x + 10, y - h * 0.4); g.lineTo(x + 10, y - h * 0.72); g.stroke();
+    }
+  }
+
+  /** Braking lines into the corners: short dark skid arcs on the inside of the tarmac. */
+  paintSkidMarks(g) {
+    g.strokeStyle = 'rgba(25, 18, 12, 0.22)';
+    g.lineCap = 'round';
+    for (let i = 0; i < this.n; i += 2) {
+      const t1 = this.tangent[i], t2 = this.tangent[(i + 4) % this.n];
+      const turn = Math.abs(t1[0] * t2[1] - t1[1] * t2[0]);
+      if (turn < 0.055) continue;
+      const line = this.racingLine[i], next = this.racingLine[(i + 2) % this.n];
+      g.lineWidth = 7;
+      g.beginPath(); g.moveTo(line[0], line[1]); g.lineTo(next[0], next[1]); g.stroke();
+    }
   }
 
   paintPath(g, path, half, fill, edge) {
@@ -223,6 +249,7 @@ export class Track {
     g.stroke();
     g.strokeStyle = PALETTE.road; g.lineWidth = ROAD_HALF * 2;
     g.stroke();
+    this.paintSkidMarks(g);
     g.setLineDash([14, 26]); g.strokeStyle = 'rgba(240,230,210,0.35)'; g.lineWidth = 4;
     g.stroke(); g.setLineDash([]);
     // Red/white curbs on the tight corners only: short alternating blocks on the outer edge.

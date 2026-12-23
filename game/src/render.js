@@ -40,6 +40,7 @@ export function createRenderer(canvas, world) {
     drawBoostPads(world);
     drawBoxes(world);
     drawProjectiles(world);
+    drawDevils(world);
     // Karts in reverse standings so leaders draw on top.
     for (const kart of [...world.karts].sort((a, b) => b.place - a.place)) drawKart(kart);
     g.restore();
@@ -109,6 +110,33 @@ export function createRenderer(canvas, world) {
     }
   }
 
+  function drawDevils(world) {
+    // A dust devil: three swirling arcs of sand over a soft dust base, tall in spirit but
+    // read flat here — it wanders, it leans on karts, it never stops spinning.
+    for (const dv of world.devilPositions()) {
+      g.save();
+      g.translate(dv.x, dv.y);
+      const wobble = Math.sin(world.elapsed * 6 + dv.spin) * 4;
+      g.fillStyle = 'rgba(216, 178, 110, 0.30)';
+      g.beginPath(); g.arc(0, 0, 52 + wobble, 0, Math.PI * 2); g.fill();
+      g.strokeStyle = 'rgba(163, 130, 74, 0.75)';
+      g.lineCap = 'round';
+      for (let k = 0; k < 3; k++) {
+        g.lineWidth = 5 - k;
+        g.beginPath();
+        g.arc(0, -k * 5, 34 - k * 9, world.elapsed * dv.spin + k * 1.4, world.elapsed * dv.spin + k * 1.4 + 4.2);
+        g.stroke();
+      }
+      g.fillStyle = 'rgba(232, 201, 138, 0.55)';
+      for (let k = 0; k < 6; k++) {
+        const a = world.elapsed * dv.spin * 1.4 + k * 1.05;
+        const r = 20 + ((k * 23 + Math.floor(world.elapsed * 30)) % 26);
+        g.beginPath(); g.arc(Math.cos(a) * r, Math.sin(a) * r * 0.8, 3.5, 0, Math.PI * 2); g.fill();
+      }
+      g.restore();
+    }
+  }
+
   function drawKart(kart) {
     g.save();
     g.translate(kart.x, kart.y);
@@ -144,6 +172,23 @@ export function createRenderer(canvas, world) {
     g.fillRect(-KART.length / 2 + 1, KART.width / 2 - 2, 7, 4);
     g.fillRect(KART.length / 2 - 9, -KART.width / 2 - 2, 7, 4);
     g.fillRect(KART.length / 2 - 9, KART.width / 2 - 2, 7, 4);
+    // Rear wing and nose cone: a kart's silhouette, not just a box.
+    g.fillStyle = 'rgba(25, 18, 12, 0.85)';
+    g.fillRect(-KART.length / 2 - 3, -KART.width / 2 + 1, 4, KART.width - 2);
+    g.beginPath();
+    g.moveTo(KART.length / 2, -5); g.lineTo(KART.length / 2 + 7, 0); g.lineTo(KART.length / 2, 5);
+    g.closePath(); g.fill();
+    // A cyclone hit: a blue vortex wraps the kart while it spins.
+    if (kart.spinSeconds > 0) {
+      g.rotate(-kart.spinAngle);
+      g.strokeStyle = 'rgba(140, 200, 255, 0.85)';
+      g.lineWidth = 3;
+      for (let k = 0; k < 3; k++) {
+        g.beginPath();
+        g.arc(0, 0, 18 + k * 6, kart.spinAngle * 1.5 + k * 1.6, kart.spinAngle * 1.5 + k * 1.6 + 3.6);
+        g.stroke();
+      }
+    }
     // Cockpit stripe and driver helmet.
     g.fillStyle = kart.accent;
     g.fillRect(-6, -3, 12, 6);
@@ -215,7 +260,7 @@ export function createRenderer(canvas, world) {
       g.fillRect(VIEW.w - 40, 26 + i * 20, 12, 12);
     });
 
-    // Bottom-left: held item.
+    // Bottom-left: held item, then a speed bar beside it.
     plate(16, VIEW.h - 78, 96, 62);
     if (player.item) {
       drawItemGlyph(player.item, 64, VIEW.h - 47);
@@ -227,6 +272,18 @@ export function createRenderer(canvas, world) {
       g.font = 'bold 11px sans-serif'; g.textAlign = 'center';
       g.fillText('empty', 64, VIEW.h - 47);
     }
+    plate(122, VIEW.h - 78, 132, 62);
+    g.fillStyle = PALETTE.hudText;
+    g.font = 'bold 10px sans-serif'; g.textAlign = 'left'; g.textBaseline = 'top';
+    g.fillText('SPEED', 134, VIEW.h - 70);
+    const spd = Math.min(1, player.speed / (KART.maxSpeed * KART.boostFactor));
+    g.fillStyle = 'rgba(253,246,227,0.18)';
+    roundRect(134, VIEW.h - 54, 108, 12, 6); g.fill();
+    g.fillStyle = spd > 0.92 ? '#ff8a3a' : PALETTE.hudAccent;
+    roundRect(134, VIEW.h - 54, Math.max(6, 108 * spd), 12, 6); g.fill();
+    g.fillStyle = PALETTE.hudText;
+    g.font = 'bold 13px sans-serif'; g.textAlign = 'left';
+    g.fillText(`${Math.round(player.speed / 3.2)} km/h`, 134, VIEW.h - 36);
 
     // Bottom-center: controls hint on the first lap only.
     if (player.lap === 1 && world.phase === PHASE.RACING) {

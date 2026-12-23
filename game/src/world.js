@@ -23,6 +23,18 @@ export class World {
     this.elapsed = 0;
     this.camera = { x: this.player.x, y: this.player.y };
     this.flash = 0;          // screen flash when the player is hit
+    // Two dust devils wandering the infield, the derby's namesake: their positions are pure
+    // functions of race time (deterministic), and they shove karts aside as they pass.
+    this.devils = [
+      { cx: 900, cy: 900, rx: 640, ry: 460, sx: 0.11, sy: 0.07, phase: this.rng() * Math.PI * 2, spin: 1.6 },
+      { cx: 2300, cy: 1500, rx: 560, ry: 520, sx: 0.09, sy: 0.13, phase: this.rng() * Math.PI * 2, spin: -2.1 },
+    ];
+  }
+
+  /** Where the dust devils are right now — a pure function of race time, so every replay agrees. */
+  devilPositions() {
+    const t = this.elapsed;
+    return this.devils.map((d) => ({ x: d.cx + Math.cos(t * d.sx + d.phase) * d.rx, y: d.cy + Math.sin(t * d.sy + d.phase) * d.ry, spin: d.spin }));
   }
 
   /** One fixed step. `input` = { steer, throttle, drift, useItem } from the human, or autopilot. */
@@ -49,6 +61,23 @@ export class World {
     }
     resolveKartContacts(this.karts);
     this.items.step(this.elapsed, this.karts);
+
+    // Dust devil shoves: a passing devil leans on nearby karts (never spins them), so the
+    // infield wanders read as live weather. Positions are pure functions of elapsed time.
+    const devils = this.devilPositions();
+    for (const kart of this.karts) {
+      if (kart.finished || kart.spinSeconds > 0) continue;
+      for (const dv of devils) {
+        const dx = kart.x - dv.x, dy = kart.y - dv.y;
+        const dist = Math.hypot(dx, dy);
+        if (dist > 26 && dist < 110) {
+          const push = (110 - dist) / 110 * 0.55;
+          kart.x += (dx / dist) * push;
+          kart.y += (dy / dist) * push;
+          if (kart.dust.length < 40 && this.rng() < 0.4) kart.dust.push({ x: kart.x, y: kart.y, life: 0.5 });
+        }
+      }
+    }
 
     // Standings: laps first, then lap progress.
     const order = [...this.karts].sort((a, b) => (b.lap + b.lapProgress) - (a.lap + a.lapProgress) || a.raceTime - b.raceTime);

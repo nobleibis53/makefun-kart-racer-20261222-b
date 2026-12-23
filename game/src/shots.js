@@ -35,13 +35,16 @@ export function stageShot(name, seed) {
     let bestScore = -Infinity, bestStep = 0, bestItem = null;
     for (let i = 0; i < sweep; i++) {
       world.step(aiControls(world.player, world.track, true));
+      // Skip the grid crawl: a packed start line scores high but looks staged; race at speed.
+      if (i < 600 || world.player.speed < KART.maxSpeed * 0.5) continue;
       if (i % 30 !== 0) continue;
       let near = 0;
       for (const k of world.karts) {
         if (k !== world.player && Math.hypot(k.x - world.player.x, k.y - world.player.y) < 430) near++;
       }
       const boxNear = world.items.boxes.some((b) => b.taken <= 0 && Math.hypot(b.x - world.player.x, b.y - world.player.y) < 430) ? 1.5 : 0;
-      const score = near * 2 + boxNear + (world.player.lap === 2 ? 1 : 0) + (world.player.item ? 2 : 0);
+      const devilNear = world.devilPositions().some((d) => Math.hypot(d.x - world.player.x, d.y - world.player.y) < 320) ? 1.2 : 0;
+      const score = near * 2 + boxNear + devilNear + (world.player.lap === 2 ? 1 : 0) + (world.player.item ? 2 : 0);
       if (score > bestScore) { bestScore = score; bestStep = i; bestItem = world.player.item; }
     }
     // Replay deterministically to the chosen frame.
@@ -101,9 +104,9 @@ export function stageShot(name, seed) {
   const cap = Math.round(420 / STEP_S);
   for (let i = 0; i < cap && !world.player.finished; i++) {
     for (const k of world.karts) if (!k.isPlayer) k.item = null;
-    if (i % 120 === 0) {
+    if (i % 90 === 0) {
       const leader = world.standings()[0];
-      if (leader !== world.player) world.player.takeBoost(0.45);
+      if (leader !== world.player) world.player.takeBoost(0.8);
     }
     world.step(aiControls(world.player, world.track, true));
   }
